@@ -36,7 +36,8 @@ def parser():
     update.add_argument("--records", type=Path, action="append", default=[], help="COROS list response text")
     update.add_argument("--details", type=Path, action="append", default=[], help="COROS details JSONL")
     update.add_argument("--fit", nargs=2, metavar=("ACTIVITY_ID", "FILE"), action="append", default=[])
-    update.add_argument("--media", nargs=3, metavar=("KIND", "FILE", "ALT"), action="append", default=[])
+    update.add_argument("--media", nargs=3, metavar=("photo|video", "FILE", "ALT"), action="append", default=[],
+                        help="publish an original photo or video; workout screenshots only identify the run")
     update.add_argument("--remove-media", action="append", default=[], metavar="DIGEST",
                         help="unlink this media from the given day; originals stay archived")
     update.add_argument("--note")
@@ -132,6 +133,8 @@ def send(args):
         return dict(kind=kind, **fields)
 
     if args.action == "apply":
+        if any(kind not in ("photo", "video") for kind, _, _ in args.media):
+            raise ValueError("Use workout screenshots to match the date. Upload only the original photo or video.")
         manifest["files"] = ([add("records", p) for p in args.records] + [add("details", p) for p in args.details] +
                              [add("fit", p, id=i) for i, p in args.fit] +
                              [add("media", p, media=k, alt=a) for k, p, a in args.media])
